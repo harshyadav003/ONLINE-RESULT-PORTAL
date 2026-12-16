@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { User, Result } from './models.js';
-import { clean, check, idOK, allow, publicUser, validEmail, validPassword, passwordHint } from './helpers.js';
+import { clean, check, idOK, allow, publicUser, validEmail } from './helpers.js';
+import { initialPassword } from './credentials.js';
 
 const users = Router();
 
@@ -26,13 +27,13 @@ users.get('/users', async (req, res) => {
 });
 
 users.post('/users', async (req, res) => {
-  const { password, role, teacher } = req.body || {};
+  const { role, teacher } = req.body || {};
   const name = clean(req.body?.name);
   const email = clean(req.body?.email).toLowerCase();
   const rollNo = clean(req.body?.rollNo).toUpperCase();
   check(['student', 'teacher'].includes(role) && name && name.length <= 100 && validEmail(email),
     400, 'Provide a name, role and valid email.');
-  check(validPassword(password), 400, passwordHint);
+
   const details = {};
   if (role === 'student') {
     check(/^[A-Z0-9-]{2,40}$/.test(rollNo), 400, 'Use 2–40 letters, numbers or hyphens for roll number.');
@@ -40,7 +41,7 @@ users.post('/users', async (req, res) => {
     details.teacher = await teacherId(teacher);
   }
   const user = await User.create({
-    name, email, role, ...details, passwordHash: await bcrypt.hash(password, 12), changeRequired: true
+    name, email, role, ...details, passwordHash: await bcrypt.hash(initialPassword({ role, rollNo, email, name }), 12), changeRequired: true
   });
   res.status(201).json({ user: publicUser(user) });
 });
@@ -48,12 +49,11 @@ users.post('/users', async (req, res) => {
 users.patch('/users/:id', async (req, res) => {
   const target = idOK(req.params.id) && await User.findById(req.params.id);
   check(target && target.role !== 'admin', 404, 'Account not found.');
-  const { active, password, teacher } = req.body || {};
+  const { active, resetPassword, teacher } = req.body || {};
   const changes = {};
   if (typeof active === 'boolean') changes.active = active;
-  if (password !== undefined) {
-    check(validPassword(password), 400, passwordHint);
-    changes.passwordHash = await bcrypt.hash(password, 12);
+  if (resetPassword === true) {
+    changes.passwordHash = await bcrypt.hash(initialPassword(target), 12);
     changes.changeRequired = true;
   }
   if (target.role === 'student' && teacher !== undefined && teacher !== String(target.teacher || '')) {

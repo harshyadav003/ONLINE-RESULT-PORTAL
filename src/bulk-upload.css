@@ -1,0 +1,24 @@
+.batch-dropzone {
+  display: flex;
+  min-height: 128px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  border: 1px dashed #9aa9ba;
+  border-radius: 14px;
+  background: #f8fafc;
+  color: #46566a;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.batch-dropzone:hover,
+.batch-dropzone.is-dragging {
+  border-color: #08796e;
+  background: #eaf7f3;
+}
+.batch-dropzone strong { color: #173443; }
+.batch-dropzone input { max-width: 100%; font-size: 13px; }
+.batch-dropzone small { color: #08796e; overflow-wrap: anywhere; }

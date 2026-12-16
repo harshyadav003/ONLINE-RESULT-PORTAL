@@ -19,8 +19,10 @@
     "test": "node --test tests/portal.test.js"
   },
   "dependencies": {
+    "@zip.js/zip.js": "2.27.0",
     "bcryptjs": "^3.0.2",
     "cookie-parser": "^1.4.7",
+    "csv-parse": "7.0.3",
     "dotenv": "^17.2.0",
     "express": "^5.1.0",
     "express-rate-limit": "^8.2.1",

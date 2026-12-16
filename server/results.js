@@ -16,7 +16,7 @@ const limitUploads = rateLimit({
   message: { message: 'Too many uploads. Please wait a minute.' }
 });
 
-async function validatePdf(file) {
+export async function validatePdf(file) {
   check(file && file.mimetype === 'application/pdf' && /\.pdf$/i.test(file.originalname) &&
     file.buffer.subarray(0, 5).toString() === '%PDF-' &&
     file.buffer.subarray(-1024).includes('%%EOF'), 400, 'Attach a valid PDF up to 8 MB.');
@@ -60,7 +60,7 @@ results.get('/', async (req, res) => {
   if (isStudent) {
     query.select('semester __v').sort({ semester: -1 });
   } else {
-    query.select('student semester status uploadedBy publishedAt feedback __v').populate('student', 'name rollNo').populate('uploadedBy', 'name').sort({ updatedAt: -1 });
+    query.select('student semester status batch uploadedBy publishedAt feedback __v').populate('student', 'name rollNo').populate('uploadedBy', 'name').sort({ updatedAt: -1 });
   }
   res.json({ results: await query });
 });

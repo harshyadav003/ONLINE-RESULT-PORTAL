@@ -1,3 +1,4 @@
+import { BulkActions, BatchImport, BatchReview } from './Bulk';
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2, ChevronDown, Clock3, FileCheck2, FileText, FolderOpen,
@@ -83,7 +84,7 @@ function StaffResults({ results, user, review, onError, filter, search }) {
   </table>;
 }
 
-export default function Dashboard({ user, demo, onUser, signOut }) {
+export default function Dashboard({ user, demo, bulkEnabled, onUser, signOut }) {
   const student = user.role === 'student';
   const admin = user.role === 'admin';
   const [results, setResults] = useState([]);
@@ -170,9 +171,12 @@ export default function Dashboard({ user, demo, onUser, signOut }) {
           <h1>{heading}</h1>
           <p className="mt-2 text-muted break-words">{details}</p>
         </div>
-        {!student && <button className="primary" disabled={loading} onClick={() => open(accounts ? 'account' : 'upload')}>
+        {!student && <div className="batch-actions">
+          {bulkEnabled && <BulkActions {...{accounts,admin,open,loading}}/>}
+          <button className="primary" disabled={loading} onClick={() => open(accounts ? 'account' : 'upload')}>
           <Plus size={18}/>{accounts ? 'Create account' : 'Upload PDF'}
-        </button>}
+          </button>
+        </div>}
       </div>
       {error && <Notice message={error}/>}
       {message && <Notice success message={message}/>}
@@ -203,6 +207,8 @@ export default function Dashboard({ user, demo, onUser, signOut }) {
         <button className="link" onClick={signOut}><LogOut size={15}/>Sign out</button>
       </div>
     </main>
+    {['students','results'].includes(modal?.type) && <BatchImport type={modal.type} {...{users,close,done}}/>}
+    {modal?.type === 'publish' && <BatchReview {...{results,close,done}}/>}
     {modal?.type === 'password' && <ChangePassword close={close} onUser={u => { onUser(u); done('Password updated.'); }}/>}
     {modal?.type === 'upload' && <ResultForm {...dialog}/>}
     {modal?.type === 'review' && <Review {...dialog} admin={admin} edit={() => open('upload', modal.row)}/>}

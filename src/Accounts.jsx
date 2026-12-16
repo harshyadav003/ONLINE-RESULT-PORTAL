@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from './api';
-import { Modal, Notice, Password, title } from './Common';
+import { Modal, Notice, title } from './Common';
 
 export function Accounts({ users, search, edit }) {
   const [role, setRole] = useState('');
@@ -46,12 +46,12 @@ export function AccountForm({ row, users, done, close }) {
     setBusy(true);
     try {
       if (row) {
-        const body = { ...values, active: values.active === 'on' };
+        const body = { ...values, active: values.active === 'on', resetPassword: reset };
         await api('/users/' + row.id, { method: 'PATCH', body });
         done('Account updated. Existing sessions have ended.');
       } else {
         await api('/users', { method: 'POST', body: { ...values, role } });
-        done(title(role) + ' account created. Share the temporary password privately.');
+        done(title(role) + ' account created. The user must change the initial password at first sign-in.');
       }
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -79,13 +79,10 @@ export function AccountForm({ row, users, done, close }) {
       </label>}
       {row && <div className="manage-options space-y-3">
         <label className="check"><input name="active" type="checkbox" defaultChecked={row.active}/>Account active</label>
-        <label className="check"><input type="checkbox" checked={reset} onChange={e => setReset(e.target.checked)}/>Reset password</label>
+        <label className="check"><input type="checkbox" checked={reset} onChange={e => setReset(e.target.checked)}/>Reset password to initial formula</label>
       </div>}
-      {(!row || reset) && <div>
-        <Password creating label="Temporary password" placeholder="At least 10 characters"/>
-        <p className="hint mt-2">The user must change this password on their next sign-in.</p>
-      </div>}
-      {row && <p className="hint">Saving changes signs this user out of all sessions.</p>}
+      {!row && <p className="hint">Student initial password uses reverse roll number + @ + reverse name. Teacher initial password uses the reversed email name before @ + @ + reverse name. Change is required at first sign-in.</p>}
+      {row && <p className="hint">Saving changes ends existing sessions. Reset uses the account’s initial password formula and requires a change at next sign-in.</p>}
       <Notice message={error}/>
       <button className="primary" disabled={busy}>{busy ? 'Saving…' : row ? 'Save changes' : 'Create account'}</button>
     </form>

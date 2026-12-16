@@ -1,69 +1,179 @@
 # Online Result Portal
 
-A full-stack portfolio project for distributing approved semester marksheets. Teachers submit existing PDFs, admins verify and publish them, and students retrieve only their own published results. The portal leaves grades and calculations in the original document.
+A full-stack result portal built with React, Node.js, Express and MongoDB. Teachers upload semester marksheets, admins review and publish them, and students can access only their own published results.
 
-## Local demo
+This is a portfolio/demo project. It stores and serves PDFs. It does not calculate marks, SGPA or CGPA.
 
-Use Node.js 24 (tested on 24.16.0), npm and a current desktop browser. Run from the folder containing package.json.
+## How the portal works
+
+```mermaid
+flowchart LR
+  A[Admin creates accounts and assigns students] --> T[Teacher uploads semester PDFs]
+  T --> R[Admin checks and publishes PDFs]
+  R --> S[Student views their published PDFs]
+```
+
+In simple words, the teacher submits a PDF for a student. The admin checks the student, semester and document, then publishes it. The student signs in and downloads their own published document.
+
+## User roles
+
+| Role | What they can do |
+| --- | --- |
+| Admin | Create student and teacher accounts, assign students to teachers, import accounts, review PDFs, publish results, disable accounts and reset passwords |
+| Teacher | Upload PDFs for assigned students, check submission status and correct returned submissions |
+| Student | See and download their own published semester PDFs |
+
+## Demo sign-in
+
+For a local demo database created by `npm run demo` or `npm run seed`, use these fictional accounts:
+
+| Role | Login ID |
+| --- | --- |
+| Student | `DEMO001` or `DEMO002` |
+| Teacher | `teacher@demo.test` |
+| Admin | `admin@demo.test` |
+
+Use `DemoPass123!` for these seeded demo accounts. On the sign-in page, choose the matching role. Students can enter a roll number or registered email. Teachers and admins enter their registered email.
+
+These are local-demo credentials. Do not use or publish them as credentials for a public database. A public recruiter demo should use a separate database containing fictional records, and its admin credentials must remain private.
+
+### Accounts created by the admin
+
+New student and teacher accounts use an initial password based on their account details. The user must change it after signing in for the first time.
+
+- Student initial password: reversed roll number, then `@`, then reversed full name.
+- Teacher initial password: reversed email name before `@`, then `@`, then reversed full name.
+
+The formula removes spaces and converts letters to uppercase before reversing. For example, roll number `AB12` and name `Riya Shah` produce `21BA@HAHSAYIR`. Share initial passwords privately. CSV imports show them once and let the admin save a private password list. Do not put that list in GitHub or send it in a public chat.
+
+The formula is for fictional/demo accounts only. It is predictable and should not be used for real student accounts. Real deployments should use individually generated activation credentials.
+
+## Try the workflow
+
+1. Create or use a fictional student account and assign it to a teacher.
+2. Sign in as that teacher. Choose **Upload result ZIP**, select a semester and drop a ZIP file or browse to it.
+3. Check the preview. Each PDF filename must be the student's roll number, such as `DEMO001.pdf`, and the student must be assigned to that teacher.
+4. Submit the batch for review.
+5. Sign in as admin. Review every PDF and confirm the publication checklist before publishing.
+6. Sign in as the student. Confirm only that student's published PDF is listed and downloadable.
+
+Published results are locked. The current app does not include an admin workflow for correcting an already published result.
+
+## Bulk account and result uploads
+
+### Import accounts from CSV
+
+Only admins can import accounts. The page has templates for both formats. Use UTF-8 CSV files with these exact headers:
+
+Students
+
+```csv
+rollNo,name,email
+DEMO003,Riya Shah,riya@example.test
+```
+
+Teachers
+
+```csv
+name,email
+Aman Verma,aman@example.test
+```
+
+A batch can contain up to 500 rows. Preview the rows before creating accounts. Duplicate or invalid rows are reported and skipped. Students can be assigned to one active teacher during import, or left unassigned for admin uploads.
+
+### Upload result PDFs in a ZIP
+
+Put the PDFs directly at the top level of the ZIP. Do not put them inside a folder. Each filename must be a roll number, for example `DEMO001.pdf`. Choose one semester for the whole ZIP. The app previews the roster match before submitting PDFs. The server checks the current assignment, PDF validity and duplicate semester records again during upload.
+
+The batch flow supports up to 500 PDFs. Each PDF can be up to 8 MB. Requests are sent in smaller groups to keep uploads manageable. Admins review and publish results separately after upload.
+
+## How sign-in works
+
+1. The user selects Student, Teacher or Admin.
+2. The user enters the identifier allowed for that role and their password.
+3. The server checks the account, password hash, role and account status.
+4. If valid, the server creates a secure session cookie. New accounts must change the initial password before using the portal.
+5. For every result request, the server checks the signed-in user's role and access to that specific student or PDF.
+
+The browser does not decide which student records a user can access. The server applies those checks.
+
+## Run locally
+
+Use Node.js 24 and npm. Open PowerShell in the project folder, the folder containing `package.json`.
+
+The easiest fictional local demo is:
 
 ```powershell
-npm ci --include=dev
+npm ci
 npm run build
 npm run demo
 ```
 
-Open http://127.0.0.1:5173 and choose **Fill demo login** for the selected role. The first demo run can download MongoDB 7.0.28 if missing. Existing local records persist in .demo-data. Stop with Ctrl+C. For source changes, rebuild before restarting the demo.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Stop the server with `Ctrl+C`. The first run may download a local MongoDB binary. Demo changes are kept in `.demo-data/`.
 
-| Role | Demo login |
-| --- | --- |
-| Student | DEMO001 or DEMO002 |
-| Teacher | teacher@demo.test |
-| Admin | admin@demo.test |
+### Use MongoDB Atlas or a local MongoDB server
 
-Demo password for all roles is `DemoPass123!`. Use fictional data only. Keep demo mode on loopback. Never seed these credentials in a public database.
+1. Run `npm run setup` to create a local `.env` file with a generated JWT secret.
+2. Set `MONGODB_URI` in `.env` to your MongoDB URI, including a database name. Keep the URI private. If the password contains reserved URL characters, URL-encode those characters.
+3. For a fresh fictional development database whose name ends in `_dev`, run `npm run seed` to create demo accounts and marksheets.
+4. Run `npm start` and open [http://127.0.0.1:5000](http://127.0.0.1:5000).
 
-## Five-minute walkthrough
+Do not run the demo seed against a public or real academic database. Keep `.env` out of GitHub.
 
-1. Sign in as teacher. Drop samples/DEMO001-sem4.pdf into **Upload PDF** for DEMO001, semester 4. You can also browse for the file. Submit for review.
-2. As admin, open **Review**. Check the student, semester and every page. Zoom or download the original if necessary. Return it with a correction note.
-3. As teacher, filter by **Returned**. Open **Manage**, choose **Edit result**, then resubmit a corrected document.
-4. As admin, review again and confirm the publication checklist. Published results are locked. Under **Accounts**, filter by role or status, assign teachers, disable accounts or reset passwords.
-5. As DEMO001, download the semester PDF. DEMO002 has a separate result list. In a reused database, choose an unused semester and a matching sample instead.
+### Create the first admin account
 
-## Implementation
+For a fresh database that does not already contain an admin, run this from a trusted terminal connected to that database:
 
-- React, Tailwind and Vite serve a responsive application built into dist. Express serves the UI and API from one origin.
-- src/ResultForms.jsx handles drag-and-drop and the file picker. The server checks the 8 MB limit, MIME type, PDF structure, page count and encryption.
-- src/PdfPreview.jsx loads PDF.js on demand. The viewer calls the same authorized endpoint as downloads and renders one page at a time on a canvas. No third-party viewer receives the file.
-- server/auth.js checks bcrypt password hashes and uses HttpOnly, SameSite JWT cookies. Password resets, account changes and logout invalidate old sessions.
-- server/results.js restricts queries by owner, assignment and publication status. If-Match checks prevent approval of a different revision after a PDF replacement.
-- MongoDB stores PDFs and metadata in the same result document. A compound index enforces one result per student and semester.
+```powershell
+npm run admin -- admin@example.edu "Portal Admin"
+```
 
-## Verification
+Replace the email and name with the administrator's details. The command prints a one-time temporary password. Share it privately and change it at first sign-in. Do not paste the password into source code, README, or a public issue.
 
-Run `npm test` against the isolated MongoDB test instance. Tests cover authentication, private PDFs, invalid uploads, duplicate semesters, correction and publication, account changes, stale preview requests and logout. Run `npm audit` separately for dependency advisories.
+## Tests and build
 
-## Deployment
+```powershell
+npm test
+npm run build
+```
 
-Use a dedicated private MongoDB database and an HTTPS Node web service. This project requires a running server. Keep a separate database for each environment.
+The test suite covers login and role authorization, student PDF privacy, PDF validation, duplicate semesters, teacher and admin workflows, account changes, session revocation, CSV preview, bulk uploads and batch publication. The current suite contains 13 tests.
+
+## Simple system diagram
+
+```mermaid
+flowchart TD
+  B[Browser: React app] -->|API request and session cookie| E[Express server]
+  E -->|Check role and record access| E
+  E -->|Read or save users and PDFs| M[(MongoDB)]
+```
+
+A simple interview explanation: “React displays the portal. Express handles login and result APIs. MongoDB stores accounts and PDF records. Before returning a PDF, the server checks the user's role, student assignment and publication status.”
+
+## Main engineering choices
+
+- Passwords are stored as bcrypt hashes, not readable text.
+- Sessions use HTTP-only cookies. Account changes, password resets and logout revoke existing sessions.
+- Server routes enforce roles and record ownership.
+- PDF uploads are checked for size and validity. A student can have only one result per semester.
+- Bulk imports preview rows first, then process small groups. The server checks duplicates and assignments again when writing.
+- Review requests include a revision check so an outdated preview cannot publish a changed result.
+- Tests use an isolated MongoDB instance and fictional records.
+
+## Render deployment notes
+
+This app needs a Node web service and MongoDB. Typical Render commands are:
 
 | Setting | Value |
 | --- | --- |
-| Build | npm ci --include=dev && npm run build |
-| Start | npm start |
-| Health endpoint | /api/health |
-| NODE_ENV | production |
-| HOST | 0.0.0.0 inside a private hosting network with HTTPS ingress |
-| PORT | Hosting service port, defaults to 5000 |
-| MONGODB_URI | Private URI including database name, set as a secret |
-| JWT_SECRET | Unique random value, set as a secret |
+| Build command | `npm ci && npm run build` |
+| Start command | `npm start` |
+| Environment | `NODE_ENV=production` |
+| Secret | `MONGODB_URI` with the database name |
+| Secret | A unique `JWT_SECRET` |
 
-Use `npm run setup` on a trusted machine to generate a local .env if needed. Generate a separate production key with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Store it in the host secret manager. Restrict database network access and credentials to the application. Do not commit .env, database folders, sample backups or real student records.
-
-Use a private terminal connected to the production database for the one-time bootstrap command `npm run admin -- admin@example.edu "Portal Admin"`. Substitute your own administrator address. Keep the temporary password out of build logs and change it at first login. Only set TRUST_PROXY_HOPS=1 when exactly one trusted reverse proxy always overwrites forwarding headers and direct backend access is blocked. Verify per-client rate limiting before release.
-
-Check /api/health for ready=true and demo=false. Verify login, logout, prohibited access across two fictional accounts and download integrity over HTTPS before inviting users. Do not expose npm run demo. For a public recruiter demo, use a separate restricted environment with fictional data and controlled access.
+Set secrets in Render's environment settings, not in this README or in Git. Use a separate fictional database for a public portfolio demo. Do not deploy seeded admin credentials to an unrestricted public service.
 
 ## Scope and limitations
 
-The preview helps a human check the document. The application cannot establish that the contents match the roll number. An admin can publish their own upload. There is no enforced two-person approval or post-publication correction mechanism. Real academic use needs an institutional review, document scanning, audit logs, backups, retention rules and a correction process. Rate limiting currently assumes a single server process.
+The portal is a portfolio prototype. PDF preview helps staff inspect a file, but the app cannot prove that the PDF contents match the selected student. An admin must verify each document before publication. There is no multi-admin approval process, post-publication correction workflow, automated grade calculation, or production-grade audit and retention system. Do not use real student information without institutional approval and a security and privacy review.

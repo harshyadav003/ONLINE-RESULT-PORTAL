@@ -17,6 +17,7 @@ const userSchema = new Schema({
 const resultSchema = new Schema({
   student: { ...userId, required: true },
   semester: { type: Number, min: 1, max: 12, required: true },
+  batch: { type: String, maxlength: 36 },
   pdf: { type: Buffer, required: true, select: false },
   status: { type: String, enum: ['pending', 'returned', 'published'], default: 'pending' },
   uploadedBy: { ...userId, required: true },
