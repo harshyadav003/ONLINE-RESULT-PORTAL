@@ -1,0 +1,88 @@
+/* ORP dashboards. Keep shared layout and dialogs in style.css. */
+.orp-ui {
+  --blue: #204cd6;
+  --line: #dfe5f1;
+  --ink: #102344;
+  --quiet: #536783;
+  color: var(--ink);
+  background: #f4f7fc;
+}
+.dashboard.orp-ui header {background: #0b2042; color: white; border: 0}
+.orp-ui .portal-brand {display:flex; align-items:center; gap:12px; font: 23px Georgia,serif; letter-spacing:-.5px}
+.orp-ui .portal-brand svg {color:#f4cd89}
+.orp-ui .profile-toggle small, .orp-ui nav button {color:#bccce6}
+.orp-ui nav button[aria-pressed=true] {color:white; border-color:#f4cd89}
+.orp-ui .avatar {color:#fff; background:#25477b; border:1px solid #ffffff42}
+.orp-ui .account-menu {color:var(--ink); overflow-wrap:anywhere}
+.orp-ui .board {padding-top:38px; gap:24px}
+.orp-ui .workspace-title {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px}
+.orp-ui h1 {overflow-wrap:anywhere}
+.orp-ui .eyebrow, .orp-ui .link, .orp-ui .text-accent {color:var(--blue)}
+.orp-ui .text-muted, .orp-ui .board-footer, .orp-ui .hint {color:var(--quiet)}
+.orp-ui .primary:not(.danger) {background:var(--blue); min-height:44px}
+.orp-ui .primary:not(.danger):hover {background:#163da9}
+.orp-ui button:focus-visible {outline-color:#749cff}
+.orp-ui :is(input, select, textarea):focus {border-color:var(--blue); box-shadow:0 0 0 3px #204cd621}
+.orp-ui .panel, .orp-ui dialog {border:1px solid var(--line); box-shadow:0 8px 28px #17386308}
+.orp-ui dialog {color:var(--ink); border-top:4px solid var(--blue)}
+.orp-ui dialog::backdrop {background:#071b3d99}
+.orp-ui dialog .summary {background:#eef3ff; border-color:#d2dffd}
+.orp-ui input[type=file]::file-selector-button {color:var(--blue);background:#edf2ff}
+.orp-ui input[type=checkbox] {accent-color:var(--blue)}
+.orp-ui .toolbar input[type=search] {width:248px; max-width:100%}
+.orp-ui .toolbar .search {min-width:0}
+.orp-ui .panel-head {padding-block:22px}
+.orp-ui :is(td,th,.semester-list,.semester-list li,.empty) {border-color:var(--line);overflow-wrap:anywhere}
+.orp-ui th {background:#f5f7fc; color:var(--quiet)}
+.orp-ui tbody tr:hover,.orp-ui .semester-list li:hover {background:#f9fbff}
+.orp-ui .download {display:inline-flex; gap:8px; align-items:center; font-weight:600; color:var(--blue)}
+.orp-ui .queue {display:flex; flex-wrap:wrap; gap:8px; padding:0 24px 21px}
+.orp-ui .queue button {
+  display:flex; align-items:center; gap:9px; padding:9px 14px; border:1px solid var(--line);
+  border-radius:10px; color:var(--quiet); font-weight:600; font-size:14px;
+}
+.orp-ui .queue span {background:#edf2fa; padding:1px 7px; border-radius:6px; font-size:12px}
+.orp-ui .queue button:hover {border-color:#91abfa}
+.orp-ui .queue button[aria-pressed=true] {background:#eaf0ff; color:#143eb4; border-color:#b6c8ff}
+.orp-ui .queue button[aria-pressed=true] span {background:white}
+.orp-ui .orp-loading {display:grid; gap:18px; padding:24px}
+.orp-ui .orp-loading i {height:40px; border-radius:10px; background:#edf1f8}
+.orp-ui.role-student .wrap {max-width:1010px}
+.orp-ui.role-student .workspace-title {
+  background:linear-gradient(115deg,#0e2851,#1e4484 72%,#11326a); color:white;
+  padding:34px 40px; position:relative; isolation:isolate; border-radius:19px; overflow:hidden;
+}
+.orp-ui .page-lines {position:absolute; inset:0 0 0 auto; width:52%; height:100%; pointer-events:none; z-index:-1}
+.orp-ui.role-student .eyebrow {color:#f9d595}
+.orp-ui.role-student h1 {font: 400 clamp(32px,3.2vw,46px)/1.15 Georgia,serif; letter-spacing:-.035em}
+.orp-ui.role-student .workspace-title p {color:#e4ecff; letter-spacing:.025em}
+.orp-ui .semester-list .file-icon {width:44px; height:48px; background:#eaf0ff; color:#204bbb}
+.orp-ui .semester-list .file-icon svg {fill:#d8e4ff;stroke-width:1.65}
+.orp-ui .semester-list .download {background:#eef3ff; border:1px solid #d5e1ff; padding:10px 15px; font-size:14px}
+.orp-ui .semester-list .download:hover {color:white; background:var(--blue); text-decoration:none}
+@media(max-width:840px){
+  .orp-ui .portal-brand {margin-bottom:16px; font-size:19px; gap:8px}
+  .orp-ui .portal-brand svg {width:24px}
+  .orp-ui .board {padding-top:24px;gap:18px}
+  .orp-ui.role-student .workspace-title {padding:26px 22px}
+  .orp-ui .page-lines {opacity:.45}
+  .orp-ui .queue {padding:0 16px 18px; display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .orp-ui .queue button {font-size:13px; gap:6px; padding:10px 8px}
+  .orp-ui .queue span {margin-left:auto}
+  .orp-ui .toolbar .search input[type=search] {width:100%}
+  .orp-ui .panel-head {padding:16px}
+  .orp-ui .toolbar {flex-wrap:nowrap}
+}
+@media(max-width:520px){
+  .orp-ui .workspace-title .primary {width:100%}
+  .orp-ui .semester-list li {padding:16px 12px;gap:6px}
+  .orp-ui .semester-list strong {font-size:14px}
+  .orp-ui .semester-list .file-icon {width:32px;height:38px}
+  .orp-ui .semester-list .download {font-size:12px;padding:10px 8px; gap:5px}
+  .orp-ui .semester-list li>div {gap:7px}
+  .orp-ui .board-footer {font-size:12px}
+}
+@media(max-width:365px){
+  .orp-ui .queue svg, .orp-ui .semester-list .file-icon {display:none}
+  .orp-ui .portal-brand {font-size:17px}
+}

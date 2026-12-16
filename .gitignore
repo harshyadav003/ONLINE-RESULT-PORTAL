@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.demo-data/
+dist/
+*.log
+.vscode/
+.DS_Store
+coverage/
+
+.demo-data*/
+.orp-backup*/

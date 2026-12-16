@@ -1,0 +1,36 @@
+.orp-ui .drop-pdf {
+  position:relative; display:grid; justify-items:center; padding:26px 12px; text-align:center;
+  background:#f4f7ff; border:1.5px dashed #8fa9e8; color:#1c43b4; border-radius:14px;
+  cursor:pointer; transition: background .16s ease;
+}
+.orp-ui .drop-pdf input[type=file] {position:absolute;width:1px;height:1px;opacity:0;padding:0;pointer-events:none}
+.orp-ui .drop-pdf>* {pointer-events:none; min-width:0; overflow-wrap:anywhere}
+.orp-ui .drop-pdf:is(:hover,:focus-within,.dragging) {outline:2px solid #2351e8; background:#e9efff}
+.drop-pdf span,.directory-tools span {font-size:13px;font-weight:500;color:#4f627d}
+.orp-ui dialog:has(.review-grid) {width:1060px; max-width:96vw; max-height:95dvh}
+.review-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,34%);gap:24px;align-items:start}
+.review-grid .stack {min-width:0;overflow-wrap:anywhere}
+.pdf-reader {min-width:0;border:1px solid #cad6e8;background:#e9eef7;border-radius:13px;overflow:hidden}
+.reader-tools {display:flex;align-items:center;background:#0c244a;color:white;padding:6px 10px;gap:4px;font-size:13px}
+.reader-tools button {width:36px;height:36px;display:grid;place-items:center;border-radius:8px}
+.reader-tools button:hover {background:#ffffff24}
+.reader-tools button:disabled {opacity:.45}
+.reader-tools button:nth-child(4) {margin-left:auto}
+.reader-tools svg {width:17px}
+.reader-sheet {overflow:auto;max-height:62dvh;padding:12px;min-height:110px}
+.reader-sheet canvas {max-width:none;background:white;box-shadow:0 3px 12px #10234412}
+.directory-tools {padding:0 24px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.orp-ui .directory-tools select {width:auto;padding:8px;font-size:14px}
+.directory-tools span {margin-left:auto}
+.person {display:flex;align-items:center;gap:12px}
+.person>span {flex:none;display:grid;place-items:center;border-radius:12px;width:39px;height:39px;background:#eaf0ff;font-weight:700;color:#2146b1}
+.person>div {min-width:0}
+.manage-options {padding:16px;background:#f4f7ff;border-radius:12px}
+@media(max-width:800px){
+  .review-grid {grid-template-columns:minmax(0,1fr);gap:16px}
+  .reader-sheet {max-height:38dvh;padding:5px}
+  .orp-ui dialog:has(.review-grid) {padding:16px}
+  .directory-tools {padding:0 16px 16px;gap:8px}
+  .orp-ui .directory-tools select {flex:1;min-width:0}
+  .directory-tools span {flex-basis:100%}
+}
