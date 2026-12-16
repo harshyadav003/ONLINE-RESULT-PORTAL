@@ -25,15 +25,17 @@ In simple words, the teacher submits a PDF for a student. The admin checks the s
 
 ## Demo sign-in
 
-For a local demo database created by `npm run demo` or `npm run seed`, use this fictional student account:
+For a local demo database created by `npm run demo` or `npm run seed`, use these fictional accounts. The same accounts are provided for the public portfolio demo:
 
 | Role | Login ID |
 | --- | --- |
 | Student | `DEMO001` or `DEMO002` |
+| Teacher | `teacher@demo.test` |
+| Admin | `admin@demo.test` |
 
-Use `DemoPass123!` for the seeded student demo accounts. Choose **Student** on the sign-in page and enter the roll number or registered email.
+Use `DemoPass123!` for all three seeded demo roles. Choose the matching role on the sign-in page. Students can enter a roll number or registered email. Teachers and admins use their email.
 
-Admin and teacher demo credentials are intentionally not published because those roles can change accounts and results. A recruiter can use the student account to view fictional published results. Keep staff passwords private, especially when bulk upload is enabled.
+These shared credentials are intentionally public for recruiter walkthroughs. The demo database contains fictional data and is writable. Admins and teachers can change demo accounts and results, and the contents may be reset or modified by other visitors. Never enter real student records or reuse this password elsewhere.
 
 ### Accounts created by the admin
 
