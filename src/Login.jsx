@@ -37,12 +37,12 @@ export default function Login({ onUser, demo, demoPasswordLock, expired }) {
 
   return <main className="login">
     <section className="scene">
-  <div className="orp-logo">ORP</div>
+  <div className="orp-logo"><img src="/mark.svg" alt=""/>ORP</div>
   <Campus/>
 </section>
     <section className="login-side">
       <div className="login-form">
-        
+
         <h1>Welcome back</h1>
         <p className="mt-2 text-muted">Sign in with your college credentials.</p>
         <div role="group" className="roles" aria-label="Sign-in role">
@@ -65,9 +65,7 @@ export default function Login({ onUser, demo, demoPasswordLock, expired }) {
         </form>
         <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 mt-6">
           <button className="link help-link" onClick={() => setHelp(true)}><CircleHelp size={16}/>Sign-in help</button>
-          {demoAvailable && <button className="link" onClick={() => {
-            setId(demoIds[role]); setPass('DemoPass123!'); setError('');
-          }}><KeyRound size={16}/>Fill demo login</button>}
+
         </div>
       </div>
       <footer><ShieldCheck size={16}/>{demoPasswordLock || demo ? 'Fictional demo records' : 'Authorized users only · Private result access'}</footer>

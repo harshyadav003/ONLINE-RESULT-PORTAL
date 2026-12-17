@@ -128,7 +128,7 @@ export function BatchImport({ type, users, close, done }) {
         <strong>{csv ? 'Drop your CSV here' : 'Drop your ZIP of PDFs here'}</strong>
         <span>or choose a file</span>
         <input type="file" accept={csv ? '.csv,text/csv' : '.zip,application/zip'} disabled={busy || !!plan}
-          onChange={e => { setFile(e.target.files?.[0] || null); setPlan(null); setError(''); }} required/>
+          onChange={e => { setFile(e.target.files?.[0] || null); setPlan(null); setError(''); }}/>
         {file && <small>{file.name}</small>}
       </label>
       {plan && <>

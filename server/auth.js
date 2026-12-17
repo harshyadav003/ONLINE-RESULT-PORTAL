@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { rateLimit } from 'express-rate-limit';
 import { User } from './models.js';
 import { isSeedDemoAccount } from './credentials.js';
-import { check, clean, idOK, passwordHint, publicUser, validPassword } from './helpers.js';
+import { check, clean, idOK, passwordHint, publicUser, validPassword, secretMatches } from './helpers.js';
 
 const invalid = 'Sign in again to continue.';
 const badLogin = 'Check your role, login ID and password.';
@@ -15,7 +15,7 @@ const limitAttempts = () => rateLimit({
   message: { message: 'Too many attempts. Try again in 15 minutes.' }
 });
 
-export function authRouter({ secret, production, demoPasswordLock = false }) {
+export function authRouter({ secret, production, demoPasswordLock = false, accountActionSecret = '' }) {
   const router = Router();
   const cookie = { httpOnly: true, secure: production, sameSite: 'strict', path: '/api' };
   const cookieName = 'orp_session';
@@ -71,8 +71,11 @@ export function authRouter({ secret, production, demoPasswordLock = false }) {
 
   router.get('/auth/me', (req, res) => res.json({ user: publicUser(req.user) }));
   router.post('/auth/password', limitAttempts(), async (req, res) => {
-    check(!(demoPasswordLock && isSeedDemoAccount(req.user)), 403,
-      'Password changes are not allowed for public demo accounts.');
+    check(!(demoPasswordLock && req.user.role === 'admin' && isSeedDemoAccount(req.user)), 403, 'For security reasons, the owner does not allow password changes for the public demo Admin account.');
+    if (req.user.role === 'admin') {
+      check(accountActionSecret, 503, 'Admin password changes are disabled until the owner configures ADMIN_ACTION_SECRET.');
+      check(secretMatches(req.body?.actionKey, accountActionSecret), 403, 'The owner action key is incorrect.');
+    }
     const { current, password } = req.body || {};
     check(validPassword(password) && current !== password, 400, 'Choose a different password. ' + passwordHint);
     const user = await User.findById(req.user.id).select('+passwordHash');

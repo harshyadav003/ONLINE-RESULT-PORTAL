@@ -5,6 +5,7 @@ import { createApp } from './app.js';
 
 const app = createApp({
   secret: process.env.JWT_SECRET,
+  accountActionSecret: process.env.ADMIN_ACTION_SECRET,
   production: process.env.NODE_ENV === 'production',
   demoPasswordLock: process.env.DEMO_PASSWORD_LOCK === 'true',
   allowAdminCreation: process.env.ALLOW_ADMIN_CREATION === 'true'

@@ -2,7 +2,7 @@ import { BulkActions, BatchImport, BatchReview } from './Bulk';
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2, ChevronDown, Clock3, FileCheck2, FileText, FolderOpen,
-  KeyRound, LogOut, Plus, RefreshCw, BookOpen, Undo2, Search, UsersRound
+  KeyRound, LogOut, Plus, RefreshCw, Undo2, Search, UsersRound
 } from 'lucide-react';
 import { api } from './api';
 import './style.css';
@@ -141,7 +141,7 @@ export default function Dashboard({ user, demo, demoPasswordLock, allowAdminCrea
   return <div className={`dashboard orp-ui role-${user.role}`} onKeyDown={e => { if (e.key === 'Escape') setMenu(false); }}>
     <header>
       <div className="wrap header-content">
-        <div className="portal-brand"><BookOpen size={30} aria-hidden="true"/>Online Result Portal</div>
+        <div className="portal-brand"><img src="/mark.svg" width="30" height="30" alt=""/>Online Result Portal</div>
         {admin && <nav>
           <button aria-pressed={!accounts} onClick={() => navigate(false)}><FileText size={17}/>Results</button>
           <button aria-pressed={accounts} onClick={() => navigate(true)}><UsersRound size={17}/>Accounts</button>
@@ -218,7 +218,7 @@ export default function Dashboard({ user, demo, demoPasswordLock, allowAdminCrea
     </Modal>}
     {['students','results'].includes(modal?.type) && <BatchImport type={modal.type} {...{users,close,done}}/>}
     {modal?.type === 'publish' && <BatchReview {...{results,close,done}}/>}
-    {modal?.type === 'password' && <ChangePassword close={close} onUser={u => { onUser(u); done('Password updated.'); }}/>} 
+    {modal?.type === 'password' && <ChangePassword close={close} ownerKeyRequired={user.role === 'admin'} onUser={u => { onUser(u); done('Password updated.'); }}/>}
     {modal?.type === 'upload' && <ResultForm {...dialog}/>}
     {modal?.type === 'review' && <Review {...dialog} admin={admin} edit={() => open('upload', modal.row)}/>}
     {modal?.type === 'account' && <AccountForm {...dialog} users={users} allowAdminCreation={allowAdminCreation}/>}

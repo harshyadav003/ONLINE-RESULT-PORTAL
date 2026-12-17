@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { User, Result } from './models.js';
-import { clean, check, idOK, allow, publicUser, validEmail } from './helpers.js';
+import { clean, check, idOK, allow, publicUser, validEmail, secretMatches } from './helpers.js';
 import { initialPassword, isSeedDemoAccount } from './credentials.js';
 
-export default function users({ allowAdminCreation = false } = {}) {
+export default function users({ allowAdminCreation = false, accountActionSecret = '' } = {}) {
 const router = Router();
 
 async function teacherId(value) {
@@ -54,9 +54,15 @@ router.patch('/users/:id', async (req, res) => {
     404, 'Account not found.');
   const { active, resetPassword, teacher } = req.body || {};
   const changes = {};
-  if (typeof active === 'boolean') {
+  if (typeof active === 'boolean' && active !== target.active) {
     check(!(target.id === req.user.id && active === false), 400, 'You cannot disable your own admin account.');
+    check(accountActionSecret, 503, 'Account status changes are disabled until the owner configures ADMIN_ACTION_SECRET.');
+    check(secretMatches(req.body?.actionKey, accountActionSecret), 403, 'The owner action key is incorrect.');
     changes.active = active;
+  }
+  if (resetPassword === true && target.role === 'admin') {
+    check(accountActionSecret, 503, 'Admin password resets require the owner to configure ADMIN_ACTION_SECRET.');
+    check(secretMatches(req.body?.actionKey, accountActionSecret), 403, 'The owner action key is incorrect.');
   }
   if (resetPassword === true) {
     changes.passwordHash = await bcrypt.hash(initialPassword(target), 12);

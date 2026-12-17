@@ -309,3 +309,9 @@
 @media (prefers-reduced-motion: reduce) {
   .orp-book .turning-page { animation: none; display: none; }
 }
+
+.orp-mark { width: clamp(126px, 28vw, 180px); height: auto; object-fit: contain; }
+.portal-brand img { flex: 0 0 auto; object-fit: contain; }
+
+.orp-logo::before { display: none; }
+.orp-logo img { width: 34px; height: 32px; object-fit: contain; flex: 0 0 auto; }

@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -30,6 +31,7 @@ try {
   await seedDemo();
   const app = createApp({
     secret: randomBytes(48).toString('hex'),
+    accountActionSecret: process.env.ADMIN_ACTION_SECRET,
     demo: true,
     demoPasswordLock: process.env.DEMO_PASSWORD_LOCK === 'true',
     allowAdminCreation: process.env.ALLOW_ADMIN_CREATION === 'true'

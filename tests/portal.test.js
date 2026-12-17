@@ -55,20 +55,22 @@ async function add(user) {
     method: 'POST', body: { ...user, password: temp }, expected: 201
   })).data.user;
 }
+const actionSecret = 'TestOnlyAccountActionSecret2026-Long';
+
 before(async () => {
   mongo = await startMongo();
   await connect(mongo.getUri('orp_test'));
   await seedDemo({ includeSecondStudent: true });
   secret = randomBytes(48).toString('hex');
-  const app = createApp({ secret });
+  const app = createApp({ secret, accountActionSecret: actionSecret });
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   url = 'http://127.0.0.1:' + server.address().port + '/api';
-  const publicDemoApp = createApp({ secret, demoPasswordLock: true, allowAdminCreation: true });
+  const publicDemoApp = createApp({ secret, demoPasswordLock: true, allowAdminCreation: true, accountActionSecret: actionSecret });
   readOnlyServer = publicDemoApp.listen(0, '127.0.0.1');
   await once(readOnlyServer, 'listening');
   readOnlyUrl = 'http://127.0.0.1:' + readOnlyServer.address().port + '/api';
-  const ownerApp = createApp({ secret, allowAdminCreation: true });
+  const ownerApp = createApp({ secret, allowAdminCreation: true, accountActionSecret: actionSecret });
   ownerServer = ownerApp.listen(0, '127.0.0.1');
   await once(ownerServer, 'listening');
   ownerUrl = 'http://127.0.0.1:' + ownerServer.address().port + '/api';
@@ -107,8 +109,8 @@ test('Public demo keeps every workflow working and locks password changes only f
   assert.equal(health.data.demo, false);
 
   const demoAdmin = await loginAt(readOnlyUrl, 'admin', 'admin@demo.test');
-  const demoTeacher = await loginAt(readOnlyUrl, 'teacher', 'teacher@demo.test');
-  const demoStudent = await loginAt(readOnlyUrl, 'student', 'DEMO001');
+  let demoTeacher = await loginAt(readOnlyUrl, 'teacher', 'teacher@demo.test');
+  let demoStudent = await loginAt(readOnlyUrl, 'student', 'DEMO001');
   const users = (await callAt(readOnlyUrl, '/users', demoAdmin)).data.users;
   assert.equal(users.length, await User.countDocuments());
   assert.ok(users.filter(u => u.demoAccount).length >= 3);
@@ -117,9 +119,25 @@ test('Public demo keeps every workflow working and locks password changes only f
   const publishedRow = published[0];
   await callAt(readOnlyUrl, '/results/' + publishedRow._id + '/pdf', demoStudent);
 
-  await callAt(readOnlyUrl, '/auth/password', demoStudent, {
-    method: 'POST', body: { current: 'DemoPass123!', password: newPass }, expected: 403
+  const studentChanged = await callAt(readOnlyUrl, '/auth/password', demoStudent, {
+    method: 'POST', body: { current: 'DemoPass123!', password: newPass }
   });
+  demoStudent = studentChanged.cookie;
+  const studentRestored = await callAt(readOnlyUrl, '/auth/password', demoStudent, {
+    method: 'POST', body: { current: newPass, password: 'DemoPass123!' }
+  });
+  demoStudent = studentRestored.cookie;
+  student = demoStudent;
+
+  const teacherChanged = await callAt(readOnlyUrl, '/auth/password', demoTeacher, {
+    method: 'POST', body: { current: 'DemoPass123!', password: newPass }
+  });
+  demoTeacher = teacherChanged.cookie;
+  const teacherRestored = await callAt(readOnlyUrl, '/auth/password', demoTeacher, {
+    method: 'POST', body: { current: newPass, password: 'DemoPass123!' }
+  });
+  demoTeacher = teacherRestored.cookie;
+  teacher = demoTeacher;
   await callAt(readOnlyUrl, '/auth/password', demoAdmin, {
     method: 'POST', body: { current: 'DemoPass123!', password: newPass }, expected: 403
   });
@@ -135,8 +153,8 @@ test('Public demo keeps every workflow working and locks password changes only f
       method: 'POST', body: { name: 'Public Demo Child', role: 'student', email: 'public-child@demo.test', rollNo: 'PUBCHILD', password: temp }, expected: 201
     });
     child = created.data.user;
-    await callAt(readOnlyUrl, '/users/' + child.id, demoAdmin, { method: 'PATCH', body: { active: false } });
-    await callAt(readOnlyUrl, '/users/' + child.id, demoAdmin, { method: 'PATCH', body: { active: true } });
+    await callAt(readOnlyUrl, '/users/' + child.id, demoAdmin, { method: 'PATCH', body: { active: false, actionKey: actionSecret } });
+    await callAt(readOnlyUrl, '/users/' + child.id, demoAdmin, { method: 'PATCH', body: { active: true, actionKey: actionSecret } });
     const childPassword = initialPassword({ role: 'student', rollNo: 'PUBCHILD', email: 'public-child@demo.test', name: 'Public Demo Child' });
     const childLogin = await loginAt(readOnlyUrl, 'student', 'PUBCHILD', childPassword);
     assert.equal((await callAt(readOnlyUrl, '/auth/me', childLogin)).data.user.changeRequired, true);
@@ -168,20 +186,39 @@ test('Public demo keeps every workflow working and locks password changes only f
     const starterPassword = initialPassword(secondAdmin);
     const secondAdminCookie = await loginAt(ownerUrl, 'admin', secondAdmin.email, starterPassword);
     assert.equal((await callAt(ownerUrl, '/auth/me', secondAdminCookie)).data.user.changeRequired, true);
+    await callAt(ownerUrl, '/auth/password', secondAdminCookie, {
+      method: 'POST', body: { current: starterPassword, password: newPass }, expected: 403
+    });
+    await callAt(ownerUrl, '/auth/password', secondAdminCookie, {
+      method: 'POST', body: { current: starterPassword, password: newPass, actionKey: 'wrong' }, expected: 403
+    });
     const changed = await callAt(ownerUrl, '/auth/password', secondAdminCookie, {
-      method: 'POST', body: { current: starterPassword, password: newPass }
+      method: 'POST', body: { current: starterPassword, password: newPass, actionKey: actionSecret }
     });
     assert.equal(changed.data.user.changeRequired, false);
     await callAt(ownerUrl, '/users/' + secondAdmin.id, changed.cookie,
       { method: 'PATCH', body: { active: false }, expected: 400 });
     await loginAt(ownerUrl, 'admin', secondAdmin.email, newPass);
     await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
-      { method: 'PATCH', body: { active: false } });
+      { method: 'PATCH', body: { active: false }, expected: 403 });
     await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
-      { method: 'PATCH', body: { active: true } });
+      { method: 'PATCH', body: { active: false, actionKey: 'wrong' }, expected: 403 });
     await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
-      { method: 'PATCH', body: { resetPassword: true } });
-    await loginAt(ownerUrl, 'admin', secondAdmin.email, starterPassword);
+      { method: 'PATCH', body: { active: false, actionKey: actionSecret } });
+    await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
+      { method: 'PATCH', body: { active: true, actionKey: actionSecret } });
+    await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
+      { method: 'PATCH', body: { resetPassword: true }, expected: 403 });
+    await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
+      { method: 'PATCH', body: { resetPassword: true, actionKey: 'wrong' }, expected: 403 });
+    await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
+      { method: 'PATCH', body: { resetPassword: true, actionKey: actionSecret } });
+    const resetCookie = await loginAt(ownerUrl, 'admin', secondAdmin.email, starterPassword);
+    assert.equal((await callAt(ownerUrl, '/auth/me', resetCookie)).data.user.changeRequired, true);
+    await callAt(ownerUrl, '/auth/password', resetCookie, {
+      method: 'POST', body: { current: starterPassword, password: newPass, actionKey: actionSecret }
+    });
+    await loginAt(ownerUrl, 'admin', secondAdmin.email, newPass);
   } finally {
     await User.deleteOne({ _id: secondAdmin.id });
   }
@@ -251,7 +288,7 @@ test('New accounts, password changes, teacher assignments, deactivation and sess
   const path = '/users/' + freshStudent.id;
   await call(path, admin, { method: 'PATCH', body: { teacher: '' } });
   assert.deepEqual((await call('/roster', assigned)).data.students, []);
-  await call('/users/' + another.id, admin, { method: 'PATCH', body: { active: false } });
+  await call('/users/' + another.id, admin, { method: 'PATCH', body: { active: false, actionKey: actionSecret } });
   await call('/auth/me', assigned, { expected: 401 });
   await login('teacher', another.email, newPass, 401);
   const s = await login('student', 'DEMO003', initialPassword(freshStudent));

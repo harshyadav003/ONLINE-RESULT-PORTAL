@@ -51,16 +51,16 @@ export function Modal({ name, close, children }) {
   </dialog>;
 }
 
-export function ChangePassword({ onUser, close, signOut }) {
+export function ChangePassword({ onUser, close, signOut, ownerKeyRequired = false }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event) {
     event.preventDefault();
-    const { current, password, repeat } = Object.fromEntries(new FormData(event.currentTarget));
+    const { current, password, repeat, actionKey } = Object.fromEntries(new FormData(event.currentTarget));
     if (password !== repeat) return setError('The new passwords do not match.');
     setBusy(true);
     try {
-      const data = await api('/auth/password', { method: 'POST', body: { current, password } });
+      const data = await api('/auth/password', { method: 'POST', body: { current, password, ...(ownerKeyRequired ? { actionKey } : {}) } });
       onUser(data.user);
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -69,6 +69,7 @@ export function ChangePassword({ onUser, close, signOut }) {
     <form onSubmit={submit} className="stack">
       <p className="hint">{!close && 'Replace your temporary password to continue. '}Use at least 10 characters and at most 72 UTF-8 bytes.</p>
       <Password label={close ? 'Current password' : 'Temporary password'} name="current"/>
+      {ownerKeyRequired && <Password label="Owner-only secret key" name="actionKey" placeholder="Enter the private owner key"/>}
       <Password label="New password" creating placeholder="At least 10 characters"/>
       <Password label="Confirm password" name="repeat" creating placeholder="Repeat new password"/>
       <Notice message={error}/>

@@ -57,7 +57,7 @@ function App() {
     {error ? <><Notice message={error}/><button className="secondary" onClick={load}>Try again</button></> : 'Opening portal…'}
   </main>;
   if (!user) return <Login {...{ onUser, demo, demoPasswordLock, expired }}/>;
-  if (user.changeRequired) return <ChangePassword {...{ onUser, signOut }}/>;
+  if (user.changeRequired) return <ChangePassword {...{ onUser, signOut }} ownerKeyRequired={user.role === 'admin'}/>;
   return <Dashboard key={user.id} {...{ user, onUser, signOut, demo, demoPasswordLock, allowAdminCreation, bulkEnabled }}/>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

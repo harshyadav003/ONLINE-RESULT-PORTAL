@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from './api';
-import { Modal, Notice, title } from './Common';
+import { Modal, Notice, Password, title } from './Common';
 
 export function Accounts({ users, search, edit, allowAdminCreation = false }) {
   const [role, setRole] = useState('');
@@ -40,6 +40,7 @@ export function AccountForm({ row, users, done, close, allowAdminCreation = fals
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [reset, setReset] = useState(false);
+  const [active, setActive] = useState(Boolean(row?.active));
   const teachers = users.filter(u => u.role === 'teacher' && (u.active || u.id === row?.teacher));
   async function submit(event) {
     event.preventDefault();
@@ -80,7 +81,9 @@ export function AccountForm({ row, users, done, close, allowAdminCreation = fals
         </select>
       </label>}
       {row && <div className="manage-options space-y-3">
-        <label className="check"><input name="active" type="checkbox" defaultChecked={row.active}/>Account active</label>
+        <label className="check"><input name="active" type="checkbox" checked={active} onChange={e => setActive(e.target.checked)}/>Account active</label>
+        {(active !== row.active || (row.role === 'admin' && reset)) &&
+          <Password name="actionKey" label="Owner-only secret key" placeholder="Enter the private owner key"/>}
         <label className="check"><input type="checkbox" checked={reset} onChange={e => setReset(e.target.checked)}/>Reset password to initial formula</label>
       </div>}
       {!row && <p className="hint">Student initial password uses reverse roll number + @ + reverse name. Teacher/Admin initial password uses the reversed email name before @ + @ + reverse name. Change is required at first sign-in.</p>}
