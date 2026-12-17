@@ -266,6 +266,16 @@
 .login-side { @apply relative flex flex-col items-center justify-center px-8 py-24; }
 .login-form { width: min(100%,438px); }
 .login-form h1 { font-size: 40px; letter-spacing: -.045em; }
+.demo-info-banner {
+  border: 1px solid #e8d49b;
+  border-radius: 12px;
+  background: #fff9e9;
+  color: #72520d;
+  padding: 12px 16px;
+  margin: 20px 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
 .login-form .text-muted, .login-side .input-icon > svg, .login-side .icon-btn { color: var(--muted); }
 .login-side footer { @apply absolute bottom-8 flex gap-2 items-center justify-center text-[13px]; color: var(--muted); }
 .roles { @apply my-8 p-1 rounded-xl grid grid-cols-3 gap-1; background: #f0f3f9; }

@@ -5,7 +5,7 @@ import { User, Result } from '../server/models.js';
 export const samplePdf = (rollNo, sem) =>
   readFile(new URL('../samples/' + rollNo + '-sem' + sem + '.pdf', import.meta.url));
 
-export async function seedDemo() {
+export async function seedDemo({ includeSecondStudent = false } = {}) {
   if (await User.exists({}) || await Result.exists({})) {
     console.log('Existing data found. Skipping demo accounts and marksheets.');
     return;
@@ -18,7 +18,7 @@ export async function seedDemo() {
   const student = await add('student', 'DEMO STUDENT 1', 'student@demo.test', {
     rollNo: 'DEMO001', teacher: teacher.id
   });
-  const second = await add('student', 'DEMO STUDENT 2', 'student2@demo.test', {
+  const second = includeSecondStudent && await add('student', 'DEMO STUDENT 2', 'student2@demo.test', {
     rollNo: 'DEMO002', teacher: teacher.id
   });
   for (const [semester, date] of [
@@ -29,7 +29,7 @@ export async function seedDemo() {
       status: 'published', uploadedBy: teacher.id, publishedBy: admin.id, publishedAt: new Date(date)
     });
   }
-  await Result.create({
+  if (second) await Result.create({
     student: second.id, semester: 1,
     pdf: await samplePdf(second.rollNo, 1), uploadedBy: teacher.id
   });

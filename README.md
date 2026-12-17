@@ -19,7 +19,7 @@ In simple words, the teacher submits a PDF for a student. The admin checks the s
 
 | Role | What they can do |
 | --- | --- |
-| Admin | Create student and teacher accounts, assign students to teachers, import accounts, review PDFs, publish results, disable accounts and reset passwords |
+| Admin | Create and manage student and teacher accounts, assign students to teachers, import accounts, review PDFs and publish results. In private owner mode, manage additional Admin accounts too. |
 | Teacher | Upload PDFs for assigned students, check submission status and correct returned submissions |
 | Student | See and download their own published semester PDFs |
 
@@ -29,13 +29,17 @@ For a local demo database created by `npm run demo` or `npm run seed`, use these
 
 | Role | Login ID |
 | --- | --- |
-| Student | `DEMO001` or `DEMO002` |
+| Student | `DEMO001` |
 | Teacher | `teacher@demo.test` |
 | Admin | `admin@demo.test` |
 
 Use `DemoPass123!` for all three seeded demo roles. Choose the matching role on the sign-in page. Students can enter a roll number or registered email. Teachers and admins use their email.
 
-These shared credentials are intentionally public for recruiter walkthroughs. The demo database contains fictional data and is writable. Admins and teachers can change demo accounts and results, and the contents may be reset or modified by other visitors. Never enter real student records or reuse this password elsewhere.
+These shared credentials are intentionally public for recruiter walkthroughs. A fresh demo database contains one account for each role. The public demo uses `DEMO_PASSWORD_LOCK=true`. All portal workflows remain available with fictional data. Only password changes for these three shared demo accounts are blocked, with an explanation shown when the user clicks **Change password**. Never enter real student records or reuse this password elsewhere.
+
+In the public demo, the seeded `admin@demo.test` account cannot manage or reset itself through the Accounts page. In a private owner environment, additional Admin accounts can be managed from **Accounts**. An Admin cannot disable the account currently in use. Students and Teachers can be managed from the same page in either environment.
+
+I keep a separate working environment and database for the owner-side walkthrough. Contact me through GitHub during the interview process if you want to see that editable version.
 
 ### Accounts created by the admin
 
@@ -111,6 +115,51 @@ npm run demo
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Stop the server with `Ctrl+C`. The first run may download a local MongoDB binary. Demo changes are kept in `.demo-data/`.
 
+The clean `ORP.zip` source package excludes `.env`, local MongoDB data folders and `node_modules`. Its first demo run creates fresh fictional accounts. Recreate any private Owner account inside the new folder. Existing project folders and their local account data are not changed by extracting the ZIP elsewhere.
+
+To preview the public demo locally, use a fresh database folder and set the password-lock flag in the current PowerShell window:
+
+```powershell
+$env:DEMO_DATA_DIR = '.demo-public-preview'
+$env:DEMO_PASSWORD_LOCK = 'true'
+npm run demo
+```
+
+This uses a separate local database folder, so existing demo data is left untouched. Account management, uploads, reviews and publishing work. Only password changes for the seeded Student, Teacher and Admin logins are blocked. After stopping the server with `Ctrl+C`, run `Remove-Item Env:DEMO_PASSWORD_LOCK` and `Remove-Item Env:DEMO_DATA_DIR` to return to the existing local demo.
+
+For a separate editable owner copy, use another database folder and leave the password-lock flag unset:
+
+```powershell
+$env:DEMO_DATA_DIR = '.demo-owner-data'
+$env:ALLOW_ADMIN_CREATION = 'true'
+Remove-Item Env:DEMO_PASSWORD_LOCK -ErrorAction SilentlyContinue
+npm run demo
+```
+
+The owner copy has its own local database. Its seeded admin can change the password and create another Admin account from **Accounts → Create account**. Leave `ALLOW_ADMIN_CREATION` unset for the public demo. Additional Admin accounts can be managed from **Accounts** in owner mode. The shared seeded Demo Admin stays protected from account management.
+
+To run the public demo and owner copy at the same time, use two PowerShell windows. In the first window, start the owner copy:
+
+```powershell
+$env:DEMO_DATA_DIR = '.demo-data-owner-admin2'
+$env:DEMO_PORT = '5174'
+$env:ALLOW_ADMIN_CREATION = 'true'
+Remove-Item Env:DEMO_PASSWORD_LOCK -ErrorAction SilentlyContinue
+npm run demo
+```
+
+In the second window, start a fresh public-style demo:
+
+```powershell
+$env:DEMO_DATA_DIR = '.demo-public-clean'
+$env:DEMO_PORT = '5175'
+$env:DEMO_PASSWORD_LOCK = 'true'
+Remove-Item Env:ALLOW_ADMIN_CREATION -ErrorAction SilentlyContinue
+npm run demo
+```
+
+Open `http://127.0.0.1:5174` for the private owner copy and `http://127.0.0.1:5175` for the public-style demo. Keep both terminal windows open while using the sites. Each uses a separate local database folder. Use fictional data only.
+
 ### Use MongoDB Atlas or a local MongoDB server
 
 1. Run `npm run setup` to create a local `.env` file with a generated JWT secret.
@@ -137,7 +186,7 @@ npm test
 npm run build
 ```
 
-The test suite covers login and role authorization, student PDF privacy, PDF validation, duplicate semesters, teacher and admin workflows, account changes, session revocation, CSV preview, bulk uploads and batch publication. The current suite contains 13 tests.
+The test suite covers login and role authorization, student PDF privacy, PDF validation, duplicate semesters, teacher and admin workflows, account changes, session revocation, CSV preview, bulk uploads, batch publication and the public/owner account protections. The current suite contains 14 tests.
 
 ## Simple system diagram
 
@@ -169,10 +218,12 @@ This app needs a Node web service and MongoDB. Typical Render commands are:
 | Build command | `npm ci && npm run build` |
 | Start command | `npm start` |
 | Environment | `NODE_ENV=production` |
+| Public demo password lock | `DEMO_PASSWORD_LOCK=true` only on the public demo service |
+| Create additional admins | `ALLOW_ADMIN_CREATION=true` only in a private owner environment |
 | Secret | `MONGODB_URI` with the database name |
 | Secret | A unique `JWT_SECRET` |
 
-Set secrets in Render's environment settings, not in this README or in Git. Use a separate fictional database for a public portfolio demo. Do not deploy seeded admin credentials to an unrestricted public service.
+Set secrets in Render's environment settings, not in this README or in Git. Use a separate fictional database for a public portfolio demo. `DEMO_PASSWORD_LOCK=true` blocks password changes for the three seeded demo accounts only. `ALLOW_ADMIN_CREATION=true` should be limited to a private owner environment. Do not deploy seeded admin credentials against real student records.
 
 ## Scope and limitations
 

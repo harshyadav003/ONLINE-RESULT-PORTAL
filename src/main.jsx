@@ -11,6 +11,8 @@ function App() {
   const [ready, setReady] = useState(false);
   const [bulkEnabled, setBulkEnabled] = useState(false);
   const [demo, setDemo] = useState(false);
+  const [demoPasswordLock, setDemoPasswordLock] = useState(false);
+  const [allowAdminCreation, setAllowAdminCreation] = useState(false);
   const [expired, setExpired] = useState(false);
   const [error, setError] = useState('');
 
@@ -19,6 +21,8 @@ function App() {
     try {
       const status = await api('/health');
       setDemo(status.demo);
+      setDemoPasswordLock(Boolean(status.demoPasswordLock));
+      setAllowAdminCreation(Boolean(status.allowAdminCreation));
       setBulkEnabled(Boolean(status.bulkEnabled));
       const data = await api('/auth/me');
       setUser(data.user);
@@ -52,8 +56,8 @@ function App() {
     <Brand/>
     {error ? <><Notice message={error}/><button className="secondary" onClick={load}>Try again</button></> : 'Opening portal…'}
   </main>;
-  if (!user) return <Login {...{ onUser, demo, expired }}/>;
+  if (!user) return <Login {...{ onUser, demo, demoPasswordLock, expired }}/>;
   if (user.changeRequired) return <ChangePassword {...{ onUser, signOut }}/>;
-  return <Dashboard key={user.id} {...{ user, onUser, signOut, demo, bulkEnabled }}/>;
+  return <Dashboard key={user.id} {...{ user, onUser, signOut, demo, demoPasswordLock, allowAdminCreation, bulkEnabled }}/>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

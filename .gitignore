@@ -12,3 +12,5 @@ coverage/
 .demo-data*/
 .orp-backup*/
 
+
+.demo-*/

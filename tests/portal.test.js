@@ -6,14 +6,14 @@ import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import { startMongo } from '../scripts/mongo.js';
 import { seedDemo, samplePdf } from '../scripts/fixtures.js';
-import { connect, User } from '../server/models.js';
+import { connect, Result, User } from '../server/models.js';
 import { createApp } from '../server/app.js';
 
-let mongo, server, url, student, other, admin, teacher, pdf;
+let mongo, server, readOnlyServer, ownerServer, url, readOnlyUrl, ownerUrl, secret, student, other, admin, teacher, pdf;
 const temp = 'Temporary123!';
 const newPass = 'ChangedPass123!';
 
-async function call(path, cookie, { method = 'GET', body, rev, expected = 200 } = {}) {
+async function callAt(baseUrl, path, cookie, { method = 'GET', body, rev, expected = 200 } = {}) {
   const headers = { 'X-Portal-Request': '1' };
   if (cookie) headers.Cookie = cookie;
   if (rev !== undefined) headers['If-Match'] = '"' + rev + '"';
@@ -21,15 +21,22 @@ async function call(path, cookie, { method = 'GET', body, rev, expected = 200 } 
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(body);
   }
-  const res = await fetch(url + path, { method, headers, body });
+  const res = await fetch(baseUrl + path, { method, headers, body });
   const isPdf = res.headers.get('content-type') === 'application/pdf';
   const data = isPdf ? Buffer.from(await res.arrayBuffer()) : await res.json();
   assert.equal(res.status, expected, method + ' ' + path + ' ' + (data.message || res.status));
   assert.match(res.headers.get('cache-control'), /no-store/);
   return { data, cookie: res.headers.get('set-cookie')?.split(';')[0], headers: res.headers };
 }
+async function call(path, cookie, options) { return callAt(url, path, cookie, options); }
 async function login(role, identifier, password = 'DemoPass123!', expected = 200) {
   const response = await call('/auth/login', null, { method: 'POST', expected, body: { role, identifier, password } });
+  if (expected === 200) assert.match(response.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/);
+  return response.cookie;
+}
+async function loginAt(baseUrl, role, identifier, password = 'DemoPass123!', expected = 200) {
+  const response = await callAt(baseUrl, '/auth/login', null,
+    { method: 'POST', expected, body: { role, identifier, password } });
   if (expected === 200) assert.match(response.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/);
   return response.cookie;
 }
@@ -51,11 +58,20 @@ async function add(user) {
 before(async () => {
   mongo = await startMongo();
   await connect(mongo.getUri('orp_test'));
-  await seedDemo();
-  const app = createApp({ secret: randomBytes(48).toString('hex') });
+  await seedDemo({ includeSecondStudent: true });
+  secret = randomBytes(48).toString('hex');
+  const app = createApp({ secret });
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   url = 'http://127.0.0.1:' + server.address().port + '/api';
+  const publicDemoApp = createApp({ secret, demoPasswordLock: true, allowAdminCreation: true });
+  readOnlyServer = publicDemoApp.listen(0, '127.0.0.1');
+  await once(readOnlyServer, 'listening');
+  readOnlyUrl = 'http://127.0.0.1:' + readOnlyServer.address().port + '/api';
+  const ownerApp = createApp({ secret, allowAdminCreation: true });
+  ownerServer = ownerApp.listen(0, '127.0.0.1');
+  await once(ownerServer, 'listening');
+  ownerUrl = 'http://127.0.0.1:' + ownerServer.address().port + '/api';
   student = await login('student', 'demo001');
   other = await login('student', 'student2@demo.test');
   admin = await login('admin', 'admin@demo.test');
@@ -64,6 +80,8 @@ before(async () => {
 });
 after(async () => {
   server?.close();
+  readOnlyServer?.close();
+  ownerServer?.close();
   await mongoose.disconnect();
   await mongo?.stop();
 });
@@ -80,6 +98,93 @@ test('Routes require a session, a correct role and a same-origin write header', 
   const users = (await call('/users', admin)).data.users;
   assert.equal(users.some(u => 'passwordHash' in u), false);
   assert.match((await User.findOne().select('+passwordHash')).passwordHash, /^\$2/);
+});
+
+test('Public demo keeps every workflow working and locks password changes only for seeded demo accounts', async () => {
+  const health = await callAt(readOnlyUrl, '/health', null);
+  assert.equal(health.data.demoPasswordLock, true);
+  assert.equal(health.data.allowAdminCreation, false);
+  assert.equal(health.data.demo, false);
+
+  const demoAdmin = await loginAt(readOnlyUrl, 'admin', 'admin@demo.test');
+  const demoTeacher = await loginAt(readOnlyUrl, 'teacher', 'teacher@demo.test');
+  const demoStudent = await loginAt(readOnlyUrl, 'student', 'DEMO001');
+  const users = (await callAt(readOnlyUrl, '/users', demoAdmin)).data.users;
+  assert.equal(users.length, await User.countDocuments());
+  assert.ok(users.filter(u => u.demoAccount).length >= 3);
+  const published = (await callAt(readOnlyUrl, '/results', demoStudent)).data.results;
+  assert.ok(published.length > 0);
+  const publishedRow = published[0];
+  await callAt(readOnlyUrl, '/results/' + publishedRow._id + '/pdf', demoStudent);
+
+  await callAt(readOnlyUrl, '/auth/password', demoStudent, {
+    method: 'POST', body: { current: 'DemoPass123!', password: newPass }, expected: 403
+  });
+  await callAt(readOnlyUrl, '/auth/password', demoAdmin, {
+    method: 'POST', body: { current: 'DemoPass123!', password: newPass }, expected: 403
+  });
+  await callAt(readOnlyUrl, '/users', demoAdmin, {
+    method: 'POST', body: { name: 'Extra Admin', role: 'admin', email: 'extra-admin@demo.test' }, expected: 400
+  });
+  const seededAdmin = users.find(u => u.role === 'admin' && u.demoAccount);
+  await callAt(readOnlyUrl, '/users/' + seededAdmin.id, demoAdmin,
+    { method: 'PATCH', body: { active: false }, expected: 404 });
+  let child, resultId;
+  try {
+    const created = await callAt(readOnlyUrl, '/users', demoAdmin, {
+      method: 'POST', body: { name: 'Public Demo Child', role: 'student', email: 'public-child@demo.test', rollNo: 'PUBCHILD', password: temp }, expected: 201
+    });
+    child = created.data.user;
+    await callAt(readOnlyUrl, '/users/' + child.id, demoAdmin, { method: 'PATCH', body: { active: false } });
+    await callAt(readOnlyUrl, '/users/' + child.id, demoAdmin, { method: 'PATCH', body: { active: true } });
+    const childPassword = initialPassword({ role: 'student', rollNo: 'PUBCHILD', email: 'public-child@demo.test', name: 'Public Demo Child' });
+    const childLogin = await loginAt(readOnlyUrl, 'student', 'PUBCHILD', childPassword);
+    assert.equal((await callAt(readOnlyUrl, '/auth/me', childLogin)).data.user.changeRequired, true);
+    const changed = await callAt(readOnlyUrl, '/auth/password', childLogin, {
+      method: 'POST', body: { current: childPassword, password: newPass }
+    });
+    assert.equal(changed.data.user.changeRequired, false);
+    await callAt(readOnlyUrl, '/auth/me', childLogin, { expected: 401 });
+    await loginAt(readOnlyUrl, 'student', 'PUBCHILD', newPass);
+    const upload = await callAt(readOnlyUrl, '/results', demoTeacher, { method: 'POST', body: form({ semester: 10 }), expected: 201 });
+    resultId = upload.data.id;
+    const pending = (await callAt(readOnlyUrl, '/results', demoAdmin)).data.results.find(r => r._id === resultId);
+    await callAt(readOnlyUrl, '/results/' + resultId + '/publish', demoAdmin,
+      { method: 'PATCH', body: {}, rev: pending.__v });
+    assert.ok((await callAt(readOnlyUrl, '/results', demoStudent)).data.results.some(r => r.semester === 10));
+  } finally {
+    if (child) await User.deleteOne({ _id: child.id });
+    if (resultId) await Result.deleteOne({ _id: resultId });
+  }
+
+  const ownerStatus = await callAt(ownerUrl, '/health', null);
+  assert.equal(ownerStatus.data.allowAdminCreation, true);
+  const ownerAdmin = await loginAt(ownerUrl, 'admin', 'admin@demo.test');
+  const createdAdmin = await callAt(ownerUrl, '/users', ownerAdmin, {
+    method: 'POST', body: { name: 'Owner Admin Two', role: 'admin', email: 'owner2@private.test' }, expected: 201
+  });
+  const secondAdmin = createdAdmin.data.user;
+  try {
+    const starterPassword = initialPassword(secondAdmin);
+    const secondAdminCookie = await loginAt(ownerUrl, 'admin', secondAdmin.email, starterPassword);
+    assert.equal((await callAt(ownerUrl, '/auth/me', secondAdminCookie)).data.user.changeRequired, true);
+    const changed = await callAt(ownerUrl, '/auth/password', secondAdminCookie, {
+      method: 'POST', body: { current: starterPassword, password: newPass }
+    });
+    assert.equal(changed.data.user.changeRequired, false);
+    await callAt(ownerUrl, '/users/' + secondAdmin.id, changed.cookie,
+      { method: 'PATCH', body: { active: false }, expected: 400 });
+    await loginAt(ownerUrl, 'admin', secondAdmin.email, newPass);
+    await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
+      { method: 'PATCH', body: { active: false } });
+    await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
+      { method: 'PATCH', body: { active: true } });
+    await callAt(ownerUrl, '/users/' + secondAdmin.id, ownerAdmin,
+      { method: 'PATCH', body: { resetPassword: true } });
+    await loginAt(ownerUrl, 'admin', secondAdmin.email, starterPassword);
+  } finally {
+    await User.deleteOne({ _id: secondAdmin.id });
+  }
 });
 
 test('A known PDF ID cannot expose another student’s record or an unpublished result', async () => {

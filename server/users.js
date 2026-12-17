@@ -2,9 +2,10 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { User, Result } from './models.js';
 import { clean, check, idOK, allow, publicUser, validEmail } from './helpers.js';
-import { initialPassword } from './credentials.js';
+import { initialPassword, isSeedDemoAccount } from './credentials.js';
 
-const users = Router();
+export default function users({ allowAdminCreation = false } = {}) {
+const router = Router();
 
 async function teacherId(value) {
   if (value === '' || value === undefined || value === null) return null;
@@ -13,25 +14,26 @@ async function teacherId(value) {
   return value;
 }
 
-users.get('/roster', allow('admin', 'teacher'), async (req, res) => {
+router.get('/roster', allow('admin', 'teacher'), async (req, res) => {
   const scope = req.user.role === 'teacher' ? { teacher: req.user._id } : {};
   const students = await User.find({ role: 'student', active: true, ...scope })
     .select('name rollNo -_id').sort({ rollNo: 1 });
   res.json({ students });
 });
 
-users.use('/users', allow('admin'));
-users.get('/users', async (req, res) => {
+router.use('/users', allow('admin'));
+router.get('/users', async (req, res) => {
   const list = await User.find().sort({ name: 1 });
   res.json({ users: list.map(publicUser) });
 });
 
-users.post('/users', async (req, res) => {
+router.post('/users', async (req, res) => {
   const { role, teacher } = req.body || {};
   const name = clean(req.body?.name);
   const email = clean(req.body?.email).toLowerCase();
   const rollNo = clean(req.body?.rollNo).toUpperCase();
-  check(['student', 'teacher'].includes(role) && name && name.length <= 100 && validEmail(email),
+  check((['student', 'teacher'].includes(role) || (allowAdminCreation && role === 'admin')) &&
+    name && name.length <= 100 && validEmail(email),
     400, 'Provide a name, role and valid email.');
 
   const details = {};
@@ -46,12 +48,16 @@ users.post('/users', async (req, res) => {
   res.status(201).json({ user: publicUser(user) });
 });
 
-users.patch('/users/:id', async (req, res) => {
+router.patch('/users/:id', async (req, res) => {
   const target = idOK(req.params.id) && await User.findById(req.params.id);
-  check(target && target.role !== 'admin', 404, 'Account not found.');
+  check(target && (target.role !== 'admin' || (allowAdminCreation && !isSeedDemoAccount(target))),
+    404, 'Account not found.');
   const { active, resetPassword, teacher } = req.body || {};
   const changes = {};
-  if (typeof active === 'boolean') changes.active = active;
+  if (typeof active === 'boolean') {
+    check(!(target.id === req.user.id && active === false), 400, 'You cannot disable your own admin account.');
+    changes.active = active;
+  }
   if (resetPassword === true) {
     changes.passwordHash = await bcrypt.hash(initialPassword(target), 12);
     changes.changeRequired = true;
@@ -67,4 +73,5 @@ users.patch('/users/:id', async (req, res) => {
   }, { returnDocument: 'after', runValidators: true });
   res.json({ user: publicUser(saved) });
 });
-export default users;
+return router;
+}

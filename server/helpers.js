@@ -1,4 +1,5 @@
 import { isObjectIdOrHexString } from 'mongoose';
+import { isSeedDemoAccount } from './credentials.js';
 
 export const clean = value => typeof value === 'string' ? value.trim() : '';
 export const idOK = value => typeof value === 'string' && isObjectIdOrHexString(value);
@@ -18,5 +19,5 @@ export function allow(...roles) {
 }
 export function publicUser(u) {
   const { id, name, email, role, rollNo, teacher, active, changeRequired } = u;
-  return { id, name, email, role, rollNo, teacher, active, changeRequired };
+  return { id, name, email, role, rollNo, teacher, active, changeRequired, demoAccount: isSeedDemoAccount(u) };
 }

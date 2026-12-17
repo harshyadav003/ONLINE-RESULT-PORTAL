@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from './api';
 import { Modal, Notice, title } from './Common';
 
-export function Accounts({ users, search, edit }) {
+export function Accounts({ users, search, edit, allowAdminCreation = false }) {
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
   const teachers = new Map(users.filter(u => u.role === 'teacher').map(t => [t.id,t.name]));
@@ -29,12 +29,13 @@ export function Accounts({ users, search, edit }) {
       <td data-label="Roll number">{u.rollNo || '—'}</td>
       <td data-label="Teacher">{teachers.get(u.teacher) || '—'}</td>
       <td data-label="Status"><span className={'badge ' + (u.active ? 'published' : 'returned')}>{u.active ? 'Active' : 'Disabled'}</span></td>
-      <td data-label="Action">{u.role !== 'admin' ? <button className="link" onClick={() => edit(u)}>Manage</button> : '—'}</td>
+      <td data-label="Action">{u.role !== 'admin' || (allowAdminCreation && !u.demoAccount)
+        ? <button className="link" onClick={() => edit(u)}>Manage</button> : '—'}</td>
     </tr>)}</tbody>
   </table>}</>;
 }
 
-export function AccountForm({ row, users, done, close }) {
+export function AccountForm({ row, users, done, close, allowAdminCreation = false }) {
   const [role, setRole] = useState(row?.role || 'student');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -65,6 +66,7 @@ export function AccountForm({ row, users, done, close }) {
         <label>Role
           <select value={role} onChange={e => setRole(e.target.value)}>
             <option value="student">Student</option><option value="teacher">Teacher</option>
+            {allowAdminCreation && <option value="admin">Admin</option>}
           </select>
         </label>
         <label>Full name<input required name="name" placeholder="Enter full name" maxLength={100}/></label>
@@ -81,7 +83,7 @@ export function AccountForm({ row, users, done, close }) {
         <label className="check"><input name="active" type="checkbox" defaultChecked={row.active}/>Account active</label>
         <label className="check"><input type="checkbox" checked={reset} onChange={e => setReset(e.target.checked)}/>Reset password to initial formula</label>
       </div>}
-      {!row && <p className="hint">Student initial password uses reverse roll number + @ + reverse name. Teacher initial password uses the reversed email name before @ + @ + reverse name. Change is required at first sign-in.</p>}
+      {!row && <p className="hint">Student initial password uses reverse roll number + @ + reverse name. Teacher/Admin initial password uses the reversed email name before @ + @ + reverse name. Change is required at first sign-in.</p>}
       {row && <p className="hint">Saving changes ends existing sessions. Reset uses the account’s initial password formula and requires a change at next sign-in.</p>}
       <Notice message={error}/>
       <button className="primary" disabled={busy}>{busy ? 'Saving…' : row ? 'Save changes' : 'Create account'}</button>

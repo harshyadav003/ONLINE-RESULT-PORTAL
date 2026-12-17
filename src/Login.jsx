@@ -7,7 +7,7 @@ import Campus from './Campus';
 const roles = { student: GraduationCap, teacher: Presentation, admin: ShieldCheck };
 const demoIds = { student: 'DEMO001', teacher: 'teacher@demo.test', admin: 'admin@demo.test' };
 
-export default function Login({ onUser, demo, expired }) {
+export default function Login({ onUser, demo, demoPasswordLock, expired }) {
   const [role, setRole] = useState('student');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(expired ? 'Your session ended. Please sign in again.' : '');
@@ -15,6 +15,7 @@ export default function Login({ onUser, demo, expired }) {
   const [id, setId] = useState('');
   const [pass, setPass] = useState('');
   const student = role === 'student';
+  const demoAvailable = demo || demoPasswordLock;
 
   function switchRole(next) {
     setRole(next);
@@ -64,18 +65,19 @@ export default function Login({ onUser, demo, expired }) {
         </form>
         <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 mt-6">
           <button className="link help-link" onClick={() => setHelp(true)}><CircleHelp size={16}/>Sign-in help</button>
-          {demo && <button className="link" onClick={() => {
+          {demoAvailable && <button className="link" onClick={() => {
             setId(demoIds[role]); setPass('DemoPass123!'); setError('');
           }}><KeyRound size={16}/>Fill demo login</button>}
         </div>
       </div>
-      <footer><ShieldCheck size={16}/>{demo ? 'Local demo · Fictional records only' : 'Authorized users only · Private result access'}</footer>
+      <footer><ShieldCheck size={16}/>{demoPasswordLock || demo ? 'Fictional demo records' : 'Authorized users only · Private result access'}</footer>
     </section>
     {help && <Modal close={() => setHelp(false)} name="Sign-in help">
       <div className="stack text-muted text-[15px]">
         <p>Choose your account type first. Students can use a roll number or registered email. Teachers and administrators sign in with their email.</p>
-        <p>If you forgot your password, contact the academic office to request a temporary password. You’ll choose a new one when you sign in.</p>
-        {demo && <p>For a local demo, select a role and click <strong>Fill demo login</strong>. To try a second student, use DEMO002 with the same demo password.</p>}
+        <p>{demoAvailable ? 'Use Fill demo login to fill the fictional sign-in details for the selected role.' :
+          'If you forgot your password, contact the academic office to request a temporary password. You’ll choose a new one when you sign in.'}</p>
+        {demoAvailable && <p>Select a role and click <strong>Fill demo login</strong> to fill the fictional sign-in details for that role.</p>}
       </div>
     </Modal>}
   </main>;

@@ -9,7 +9,8 @@ import { authRouter } from './auth.js';
 import users from './users.js';
 import results from './results.js';
 
-export function createApp({ secret, production = false, demo = false, bulkEnabled = !production || process.env.BULK_ENABLED === 'true' }) {
+export function createApp({ secret, production = false, demo = false, demoPasswordLock = false, allowAdminCreation = false,
+  bulkEnabled = !production || process.env.BULK_ENABLED === 'true' }) {
   if (!secret || secret.length < 32 || secret.startsWith('replace_with')) {
     throw new Error('Set a random JWT_SECRET with at least 32 characters in .env.');
   }
@@ -31,11 +32,12 @@ export function createApp({ secret, production = false, demo = false, bulkEnable
   app.use('/api/bulk/plan', express.json({ limit: '48kb' }));
   app.use(express.json({ limit: '16kb' }));
   app.use(cookieParser());
+  const canCreateAdmins = Boolean(allowAdminCreation && !demoPasswordLock);
   app.get('/api/health', (req, res) => res.status(mongoose.connection.readyState === 1 ? 200 : 503)
-    .json({ ready: mongoose.connection.readyState === 1, demo, bulkEnabled }));
-  app.use('/api', authRouter({ secret, production }));
+    .json({ ready: mongoose.connection.readyState === 1, demo, bulkEnabled, demoPasswordLock, allowAdminCreation: canCreateAdmins }));
+  app.use('/api', authRouter({ secret, production, demoPasswordLock }));
   if (bulkEnabled) app.use('/api/bulk', bulk);
-  app.use('/api', users);
+  app.use('/api', users({ allowAdminCreation: canCreateAdmins }));
   app.use('/api/results', results);
   app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found.' }));
   app.use(express.static(fileURLToPath(new URL('../dist/', import.meta.url))));

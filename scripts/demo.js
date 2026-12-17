@@ -22,13 +22,18 @@ async function stop() {
 }
 
 try {
-  const data = path.resolve('.demo-data');
+  const data = path.resolve(process.env.DEMO_DATA_DIR || '.demo-data');
   await mkdir(data, { recursive: true });
   console.log('Preparing local demo. MongoDB downloads once on first run.');
   mongo = await startMongo(data);
   await connect(mongo.getUri('orp_demo'));
   await seedDemo();
-  const app = createApp({ secret: randomBytes(48).toString('hex'), demo: true });
+  const app = createApp({
+    secret: randomBytes(48).toString('hex'),
+    demo: true,
+    demoPasswordLock: process.env.DEMO_PASSWORD_LOCK === 'true',
+    allowAdminCreation: process.env.ALLOW_ADMIN_CREATION === 'true'
+  });
   const port = Number(process.env.DEMO_PORT || 5173);
   server = app.listen(port, '127.0.0.1', async err => {
     if (err) {
@@ -38,7 +43,7 @@ try {
       return;
     }
     console.log('Local demo at http://127.0.0.1:' + port + '   |   Ctrl+C to stop');
-    console.log('Use fictional data only. Local changes persist in .demo-data/');
+    console.log('Use fictional data only. Local changes persist in ' + data + '/');
   });
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);

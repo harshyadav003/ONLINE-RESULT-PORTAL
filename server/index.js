@@ -5,7 +5,9 @@ import { createApp } from './app.js';
 
 const app = createApp({
   secret: process.env.JWT_SECRET,
-  production: process.env.NODE_ENV === 'production'
+  production: process.env.NODE_ENV === 'production',
+  demoPasswordLock: process.env.DEMO_PASSWORD_LOCK === 'true',
+  allowAdminCreation: process.env.ALLOW_ADMIN_CREATION === 'true'
 });
 const host = process.env.HOST || '127.0.0.1';
 if (process.env.TRUST_PROXY_HOPS === '1') app.set('trust proxy', 1);

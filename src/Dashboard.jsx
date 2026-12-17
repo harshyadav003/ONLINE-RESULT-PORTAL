@@ -7,7 +7,7 @@ import {
 import { api } from './api';
 import './style.css';
 import './dashboard.css';
-import { ChangePassword, DownloadButton, Notice, title } from './Common';
+import { ChangePassword, DownloadButton, Modal, Notice, title } from './Common';
 import { AccountForm, Accounts } from './Accounts';
 import { ResultForm, Review } from './ResultForms';
 
@@ -84,7 +84,7 @@ function StaffResults({ results, user, review, onError, filter, search }) {
   </table>;
 }
 
-export default function Dashboard({ user, demo, bulkEnabled, onUser, signOut }) {
+export default function Dashboard({ user, demo, demoPasswordLock, allowAdminCreation, bulkEnabled, onUser, signOut }) {
   const student = user.role === 'student';
   const admin = user.role === 'admin';
   const [results, setResults] = useState([]);
@@ -156,7 +156,9 @@ export default function Dashboard({ user, demo, bulkEnabled, onUser, signOut }) 
             <button className="backdrop" tabIndex={-1} aria-label="Close menu" onClick={() => setMenu(false)}/>
             <div className="account-menu">
               <div>{user.name}<small>{user.email}</small></div>
-              <button onClick={() => open('password')}><KeyRound size={15}/>Change password</button>
+              <button onClick={() => open(demoPasswordLock && user.demoAccount ? 'demo-password' : 'password')}>
+                <KeyRound size={15}/>Change password
+              </button>
               <button onClick={signOut}><LogOut size={16}/>Sign out</button>
             </div>
           </>}
@@ -198,20 +200,27 @@ export default function Dashboard({ user, demo, bulkEnabled, onUser, signOut }) 
         </div>
         {!accounts && !student && !loading && <StaffOverview {...{ results, admin, filter, setFilter }}/> }
         {loading ? <div className="orp-loading" role="status"><span className="sr-only">Loading…</span><i/><i/><i/></div> : accounts ?
-          <Accounts users={users} edit={u => open('account', u)} search={search.trim().toLowerCase()}/> :
+          <Accounts users={users} edit={u => open('account', u)} search={search.trim().toLowerCase()}
+            allowAdminCreation={allowAdminCreation}/> :
           student ? <StudentResults {...{ results, user }} onError={setError}/> :
           <StaffResults {...{ results, user, filter }} search={search.trim().toLowerCase()} review={r => open('review', r)} onError={setError}/>}
       </section>
       <div className="board-footer">
-        <span>{demo ? 'Local demo · Fictional records only' : 'Online Result Portal'}</span>
+        <span>{demoPasswordLock ? 'Public demo · Fictional data' : demo ? 'Local demo · Fictional records only' : 'Online Result Portal'}</span>
         <button className="link" onClick={signOut}><LogOut size={15}/>Sign out</button>
       </div>
     </main>
+    {modal?.type === 'demo-password' && <Modal name="Demo account password locked" close={close}>
+      <div className="stack">
+        <p>This is a shared public demo account. Password changes are disabled for these demo logins. The other portal workflows are available to explore.</p>
+        <button className="primary" onClick={close}>Got it</button>
+      </div>
+    </Modal>}
     {['students','results'].includes(modal?.type) && <BatchImport type={modal.type} {...{users,close,done}}/>}
     {modal?.type === 'publish' && <BatchReview {...{results,close,done}}/>}
-    {modal?.type === 'password' && <ChangePassword close={close} onUser={u => { onUser(u); done('Password updated.'); }}/>}
+    {modal?.type === 'password' && <ChangePassword close={close} onUser={u => { onUser(u); done('Password updated.'); }}/>} 
     {modal?.type === 'upload' && <ResultForm {...dialog}/>}
     {modal?.type === 'review' && <Review {...dialog} admin={admin} edit={() => open('upload', modal.row)}/>}
-    {modal?.type === 'account' && <AccountForm {...dialog} users={users}/>}
+    {modal?.type === 'account' && <AccountForm {...dialog} users={users} allowAdminCreation={allowAdminCreation}/>}
   </div>;
 }

@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { rateLimit } from 'express-rate-limit';
 import { User } from './models.js';
+import { isSeedDemoAccount } from './credentials.js';
 import { check, clean, idOK, passwordHint, publicUser, validPassword } from './helpers.js';
 
 const invalid = 'Sign in again to continue.';
@@ -14,7 +15,7 @@ const limitAttempts = () => rateLimit({
   message: { message: 'Too many attempts. Try again in 15 minutes.' }
 });
 
-export function authRouter({ secret, production }) {
+export function authRouter({ secret, production, demoPasswordLock = false }) {
   const router = Router();
   const cookie = { httpOnly: true, secure: production, sameSite: 'strict', path: '/api' };
   const cookieName = 'orp_session';
@@ -70,6 +71,8 @@ export function authRouter({ secret, production }) {
 
   router.get('/auth/me', (req, res) => res.json({ user: publicUser(req.user) }));
   router.post('/auth/password', limitAttempts(), async (req, res) => {
+    check(!(demoPasswordLock && isSeedDemoAccount(req.user)), 403,
+      'Password changes are not allowed for public demo accounts.');
     const { current, password } = req.body || {};
     check(validPassword(password) && current !== password, 400, 'Choose a different password. ' + passwordHint);
     const user = await User.findById(req.user.id).select('+passwordHash');
