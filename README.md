@@ -1,40 +1,53 @@
 # Online Result Portal
 
-A simple result portal built with React, Node.js, Express and MongoDB. Teachers submit semester PDFs, admins review and publish them, and students can view only their own published results.
-
-The portal stores marksheets as PDFs. It does not calculate marks, SGPA or CGPA.
-
-## Demo sign-in
-
-Use fictional demo data only. Select the matching role on the sign-in page. The credentials below are for the prepared demo database.
-
-| Account | Login ID | Password |
-| --- | --- | --- |
-| Demo Student 1 | `DEMO001` | `100OMED@1OMED` |
-| Demo Student 2 | `DEMO002` | `200OMED@2OMED` |
-| Demo Teacher | `teacher@demo.test` | `DemoPass123!` |
-| Demo Admin | `admin@demo.test` | `DemoPass123!` |
-
-Students can sign in with their roll number or registered email. Teachers and admins use their email address.
-
-Never use real student records, personal passwords or private owner credentials in the public demo. The public Demo Admin account cannot change its own password. Student and Teacher accounts can change theirs. A fresh local seed currently creates only `DEMO001` and uses `DemoPass123!` for its seeded accounts.
+A full-stack result portal built with React, Node.js, Express and MongoDB. Teachers submit semester PDFs, admins review and publish them, and students can view only their own published results. The portal stores marksheets as PDFs. It does not calculate marks, SGPA or CGPA.
 
 ## How it works
 
-1. Admin creates accounts and assigns students to teachers.
-2. Teacher uploads a semester PDF or a ZIP of PDFs for assigned students.
-3. Admin reviews each submission and publishes approved results.
-4. Students view and download their own published PDFs.
+```mermaid
+flowchart LR
+  A[Admin creates accounts and assigns students] --> T[Teacher uploads semester PDFs]
+  T --> R[Admin reviews and publishes results]
+  R --> S[Student views their published PDFs]
+```
 
-Teachers submit results for review. They do not publish results. Published results are locked, and the portal has no workflow for changing a published result.
+Teachers submit results for review. They cannot publish results. Admin checks the student, semester and PDF, then publishes it. Published results are locked.
 
-## Upload requirements
+## System overview
 
-- Single PDF uploads must be valid PDFs and no larger than 8 MB.
-- ZIP uploads must contain PDFs directly at the top level.
-- Each filename must match the student's roll number, such as `DEMO001.pdf`.
-- A student can have one result per semester.
-- Admin must review and publish submitted results before students can access them.
+```mermaid
+flowchart TD
+  B[Browser: React app] -->|Requests| E[Express API]
+  E -->|Checks role and record access| A[Authorization checks]
+  A -->|Reads and writes accounts and results| M[(MongoDB)]
+```
+
+React displays the portal. Express handles sign-in and checks permissions on every protected request. MongoDB stores accounts and result records. Before returning a PDF, the server checks that the student owns the result and that it is published.
+
+## Demo sign-in
+
+Use these fictional credentials with the prepared demo database. Select the matching role on the sign-in page.
+
+| Account | Login ID | Password |
+| --- | --- | --- |
+| Demo Student 1 | `DEMO001` or `1@demo.in` | `100OMED@1OMED` |
+| Demo Student 2 | `DEMO002` or `2@demo.in` | `200OMED@2OMED` |
+| Demo Teacher | `teacher@demo.test` | `DemoPass123!` |
+| Demo Admin | `admin@demo.test` | `DemoPass123!` |
+
+Students can sign in with their roll number or registered email. Teachers and admins sign in with their email. The public Demo Admin account cannot change its password. These accounts are for the prepared fictional database. A fresh `npm run demo` seed does not create both custom student accounts, so add or restore the matching accounts in the database before relying on this table.
+
+Never use real student records or reuse these passwords. Do not publish private owner credentials.
+
+## Uploading results
+
+1. Admin creates student and teacher accounts, then assigns students to a teacher.
+2. Teacher chooses one semester and submits PDFs for assigned students.
+3. For a ZIP upload, put the PDFs at the ZIP's top level. Each filename must match the student's roll number, such as `DEMO001.pdf`.
+4. Admin reviews each PDF and publishes approved results.
+5. Student signs in to view and download their own published PDFs.
+
+PDFs must be valid and no larger than 8 MB. A student can have one result per semester. The server checks roster assignments, duplicates and PDF validity during upload. Admins must verify each document before publication. The app cannot verify that the PDF's contents match the selected student.
 
 ## Run locally
 
@@ -46,22 +59,7 @@ npm run build
 npm run demo
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Stop the demo with `Ctrl+C`. Demo data is stored in `.demo-data/` and remains on that computer.
-
-To use an existing `.env` owner key when running `npm run demo`, `scripts/demo.js` loads dotenv. Keep `.env` private. It is ignored by Git.
-
-## Owner actions
-
-Admin password changes and resets, and account activation or deactivation, require the private server-side `ADMIN_ACTION_SECRET`. The secret must be at least 18 characters in this project configuration. Enter it only in the owner action form or the server environment. Never put it in this README, GitHub, or browser code.
-
-The public demo should use:
-
-```env
-DEMO_PASSWORD_LOCK=true
-ALLOW_ADMIN_CREATION=false
-```
-
-Keep admin creation disabled in a public environment. Use fictional records and a separate demo database.
+Open [http://127.0.0.1:5174](http://127.0.0.1:5174). Stop the demo with `Ctrl+C`. The first run may download a local MongoDB binary. The terminal prints the location where local demo data is stored.
 
 ## Render deployment
 
@@ -73,27 +71,27 @@ Create a Render Web Service connected to this repository.
 | Start command | `npm start` |
 | Health check path | `/api/health` |
 
-Set these variables in Render's Environment settings. Do not commit their values.
+Set secret values in Render's Environment settings. Do not commit them to GitHub.
 
 - `NODE_ENV=production`
-- `MONGODB_URI` for the fictional demo database
+- `MONGODB_URI` for a separate fictional demo database
 - `JWT_SECRET` with a unique random value of at least 32 characters
 - `ADMIN_ACTION_SECRET` with a private value of at least 18 characters
 - `DEMO_PASSWORD_LOCK=true`
 - `ALLOW_ADMIN_CREATION=false`
 - `BULK_ENABLED=true` if the public demo should allow bulk workflows
 
-Render supplies `PORT` automatically. Seed the fictional database before inviting users to sign in. The current `scripts/fixtures.js` default creates `DEMO001`, `teacher@demo.test` and `admin@demo.test`, all initially using `DemoPass123!`. It does not create `DEMO002` unless `includeSecondStudent` is enabled. Make the seed data match the demo credentials above before using this README with a newly seeded public database.
+Render supplies `PORT` automatically. Seed the database with the intended fictional demo accounts before sharing the site. Keep `.env` private and out of GitHub.
 
-## Tests and build
+## Tests
 
 ```powershell
 npm test
 npm run build
 ```
 
-The tests cover sign-in, role permissions, PDF access, uploads, review and publication, account management, CSV imports and batch workflows.
+The tests cover sign-in, role permissions, PDF privacy and validation, uploads, review and publication, account management, CSV imports and batch workflows.
 
-## Privacy and limitations
+## Limitations
 
-Use fictional records only. Admins must verify each PDF before publication. The portal does not verify that the contents of a PDF belong to the selected student, calculate grades, or provide a post-publication correction workflow.
+This is a portfolio/demo project. It does not calculate grades or provide a workflow for correcting published results. Do not use real student information without institutional approval and a security and privacy review.
