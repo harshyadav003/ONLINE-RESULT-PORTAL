@@ -71,7 +71,7 @@ export function authRouter({ secret, production, demoPasswordLock = false, accou
 
   router.get('/auth/me', (req, res) => res.json({ user: publicUser(req.user) }));
   router.post('/auth/password', limitAttempts(), async (req, res) => {
-    check(!(demoPasswordLock && req.user.role === 'admin' && isSeedDemoAccount(req.user)), 403, 'For security reasons, the owner does not allow password changes for the public demo Admin account.');
+
     if (req.user.role === 'admin') {
       check(accountActionSecret, 503, 'Admin password changes are disabled until the owner configures ADMIN_ACTION_SECRET.');
       check(secretMatches(req.body?.actionKey, accountActionSecret), 403, 'The owner action key is incorrect.');

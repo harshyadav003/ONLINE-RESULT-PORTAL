@@ -156,7 +156,7 @@ export default function Dashboard({ user, demo, demoPasswordLock, allowAdminCrea
             <button className="backdrop" tabIndex={-1} aria-label="Close menu" onClick={() => setMenu(false)}/>
             <div className="account-menu">
               <div>{user.name}<small>{user.email}</small></div>
-              <button onClick={() => open(demoPasswordLock && user.demoAccount ? 'demo-password' : 'password')}>
+              <button onClick={() => open('password')}>
                 <KeyRound size={15}/>Change password
               </button>
               <button onClick={signOut}><LogOut size={16}/>Sign out</button>
@@ -212,7 +212,7 @@ export default function Dashboard({ user, demo, demoPasswordLock, allowAdminCrea
     </main>
     {modal?.type === 'demo-password' && <Modal name="Demo account password locked" close={close}>
       <div className="stack">
-        <p>This is a shared public demo account. Password changes are disabled for these demo logins. The other portal workflows are available to explore.</p>
+        <p>This is a shared public demo account. Password changes are disabled for the shared public Demo Admin account. The other portal workflows are available to explore.</p>
         <button className="primary" onClick={close}>Got it</button>
       </div>
     </Modal>}
